@@ -1,0 +1,83 @@
+syntax = "proto3";
+
+package workspace.v1;
+option go_package = "creatordesk.local/workspace/api;workspacev1";
+
+service WorkspaceService {
+  rpc Describe(DescribeRequest) returns (DescribeResponse);
+  rpc List(ListRequest) returns (ListResponse);
+  rpc Create(CreateRequest) returns (Record);
+  rpc Transition(TransitionRequest) returns (Record);
+  rpc Review(ReviewRequest) returns (Record);
+  rpc Rework(ReworkRequest) returns (Record);
+}
+
+message DescribeRequest { string workspace = 1; }
+message DescribeResponse {
+  string workspace = 1;
+  string title = 2;
+  repeated Resource resources = 3;
+}
+message Resource {
+  string key = 1;
+  string label = 2;
+  bool can_create = 3;
+  bool can_transition = 4;
+  bool can_review = 5;
+  bool can_rework = 6;
+}
+message ListRequest {
+  string workspace = 1;
+  string resource = 2;
+  string query = 3;
+  int32 limit = 4;
+  int32 offset = 5;
+  string site_id = 6;
+}
+message ListResponse {
+  repeated Record records = 1;
+  bool has_more = 2;
+}
+message Record {
+  string id = 1;
+  string title = 2;
+  string status = 3;
+  string site = 4;
+  string detail = 5;
+  string updated_at = 6;
+  string acceptance_result = 7;
+  string reviewer = 8;
+  string rework_of_id = 9;
+  string rework_id = 10;
+  string review_note = 11;
+}
+message CreateRequest {
+  string workspace = 1;
+  string resource = 2;
+  string title = 3;
+  string site_id = 4;
+  string detail = 5;
+  string team_id = 6;
+  string maintenance_type = 7;
+  string due_at = 8;
+}
+message TransitionRequest {
+  string workspace = 1;
+  string resource = 2;
+  string id = 3;
+  string status = 4;
+}
+message ReviewRequest {
+  string workspace = 1;
+  string resource = 2;
+  string id = 3;
+  string reviewer_id = 4;
+  string result = 5;
+  string note = 6;
+}
+message ReworkRequest {
+  string workspace = 1;
+  string resource = 2;
+  string id = 3;
+  string due_at = 4;
+}
