@@ -1,0 +1,51 @@
+%% DRAFT ONLY. Student must manually redraw and verify in Visio, PowerDesigner, or StarUML.
+%% Scope: irrigation operations, facilities, and inspection/repair records.
+erDiagram
+    green_spaces {
+        bigint id PK
+        text code UK
+        text name
+        bigint district_id FK
+        bigint maintenance_unit_id FK
+    }
+    staff_members {
+        bigint id PK
+        text staff_code UK
+        text display_name
+        text staff_category
+        bigint maintenance_unit_id FK
+    }
+    irrigation_facilities {
+        bigint id PK
+        text code UK
+        bigint green_space_id FK
+        text facility_type
+        numeric covered_area_m2
+        date commissioned_at
+        text operational_status
+    }
+    irrigation_logs {
+        bigint id PK
+        bigint facility_id FK
+        timestamptz started_at
+        timestamptz ended_at
+        text irrigation_method
+        numeric water_volume_m3
+        text water_source
+        bigint executor_id FK
+    }
+    facility_inspections {
+        bigint id PK
+        bigint facility_id FK
+        timestamptz inspected_at
+        bigint inspector_id FK
+        text issue_description
+        text disposition
+        numeric repair_cost
+        timestamptz completed_at
+    }
+    green_spaces ||--o{ irrigation_facilities : equipped_with
+    irrigation_facilities ||--o{ irrigation_logs : records
+    staff_members ||--o{ irrigation_logs : executes
+    irrigation_facilities ||--o{ facility_inspections : inspected
+    staff_members ||--o{ facility_inspections : inspects

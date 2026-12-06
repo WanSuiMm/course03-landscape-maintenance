@@ -1,0 +1,91 @@
+%% DRAFT ONLY. Student must manually redraw and verify in Visio, PowerDesigner, or StarUML.
+%% Scope: typed adoption targets, agreement fulfillment, and public-feedback closure.
+%% Exactly one of the three adoption target FKs is populated, as enforced by a CHECK constraint.
+erDiagram
+    staff_members {
+        bigint id PK
+        text staff_code UK
+        text display_name
+        text staff_category
+    }
+    green_spaces {
+        bigint id PK
+        text code UK
+        text name
+    }
+    ancient_trees {
+        bigint id PK
+        text code UK
+        text species_name
+        text detailed_location
+    }
+    irrigation_facilities {
+        bigint id PK
+        text code UK
+        bigint green_space_id FK
+        text facility_type
+        text operational_status
+    }
+    adoption_applications {
+        bigint id PK
+        text applicant_type
+        text applicant_name
+        text applicant_contact
+        text target_type
+        bigint green_space_id FK
+        bigint ancient_tree_id FK
+        bigint facility_id FK
+        smallint term_years
+        numeric proposed_amount
+        timestamptz applied_at
+        text review_status
+        bigint reviewed_by FK
+    }
+    adoption_agreements {
+        bigint id PK
+        text code UK
+        bigint application_id UK
+        timestamptz signed_at
+        numeric agreement_amount
+        text fulfillment_cycle
+        boolean is_public
+    }
+    fulfillment_records {
+        bigint id PK
+        bigint agreement_id FK
+        integer period_number
+        timestamptz fulfilled_at
+        text fulfillment_method
+        text fulfillment_detail
+        bigint confirmed_by FK
+    }
+    public_feedback {
+        bigint id PK
+        text reporter_name
+        text reporter_contact
+        text feedback_type
+        text location_description
+        numeric latitude
+        numeric longitude
+        timestamptz submitted_at
+        text status
+        text response_content
+        timestamptz closed_at
+    }
+    feedback_actions {
+        bigint id PK
+        bigint feedback_id FK
+        text action_type
+        timestamptz action_at
+        bigint actor_id FK
+        text action_note
+    }
+    green_spaces o|--o{ adoption_applications : target_when_green_space
+    ancient_trees o|--o{ adoption_applications : target_when_ancient_tree
+    irrigation_facilities o|--o{ adoption_applications : target_when_facility
+    staff_members o|--o{ adoption_applications : reviews
+    adoption_applications ||--o| adoption_agreements : at_most_one
+    adoption_agreements ||--o{ fulfillment_records : fulfilled_in
+    staff_members ||--o{ fulfillment_records : confirms
+    public_feedback ||--o{ feedback_actions : handling_history
+    staff_members o|--o{ feedback_actions : optional_actor

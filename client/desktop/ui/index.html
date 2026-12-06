@@ -59,6 +59,12 @@
               <button type="button" role="tab" aria-selected="true" aria-controls="page-host" data-action="surface-browser">浏览器</button>
               <button type="button" role="tab" aria-selected="false" aria-controls="landscape-workbench" data-action="surface-landscape">园林养护</button>
             </div>
+            <div class="course03-session-control" id="course03-auth-control" hidden>
+              <span id="course03-auth-role"></span>
+              <button class="icon-button" type="button" data-action="course03-logout" aria-label="退出登录" title="退出登录">
+                <span class="icon-slot" data-icon="logout" aria-hidden="true"></span>
+              </button>
+            </div>
             <button class="connection-chip" id="connection-chip" type="button" data-action="open-settings" aria-label="Agent 连接设置" title="打开 Agent 连接设置">
               <span class="connection-dot" aria-hidden="true"></span>
               <span id="connection-chip-label">Agent 未连接</span>
@@ -226,6 +232,29 @@
         </div>
       </footer>
     </div>
+
+    <section class="course03-auth-gate" id="course03-auth-gate" aria-labelledby="course03-auth-title" hidden>
+      <div class="course03-auth-panel">
+        <div class="course03-auth-brand">
+          <span class="course03-auth-mark" aria-hidden="true"><span class="icon-slot" data-icon="leaf"></span></span>
+          <span>COURSE 03 <span aria-hidden="true">/</span> P3</span>
+        </div>
+        <div class="course03-auth-heading">
+          <span class="course03-auth-eyebrow">城市园林绿化智慧养护系统</span>
+          <h1 id="course03-auth-title">登录工作台</h1>
+        </div>
+        <form class="course03-auth-form" id="course03-login-form" autocomplete="off">
+          <label for="course03-username">用户名</label>
+          <input id="course03-username" name="username" type="text" maxlength="254" autocomplete="username" required />
+          <label for="course03-password">密码</label>
+          <input id="course03-password" name="password" type="password" maxlength="4096" autocomplete="off" required />
+          <div class="course03-auth-error" id="course03-login-error" role="alert" hidden></div>
+          <button class="course03-auth-submit" id="course03-login-submit" type="submit">
+            <span id="course03-login-submit-label">登录</span><span class="icon-slot" data-icon="arrow-right" aria-hidden="true"></span>
+          </button>
+        </form>
+      </div>
+    </section>
 
     <dialog class="settings-dialog" id="settings-dialog" aria-labelledby="settings-title">
       <form class="settings-form" id="settings-form">

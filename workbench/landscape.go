@@ -184,7 +184,7 @@ func (l *Landscape) Create(ctx context.Context, req *api.CreateRequest) (*api.Re
 	if err != nil || !due.After(time.Now()) {
 		return nil, status.Error(codes.InvalidArgument, "select a future due time")
 	}
-	row := l.db.QueryRow(ctx, `WITH inserted AS (
+	return l.writeOrder(ctx, `WITH inserted AS (
 		INSERT INTO course03_greening.work_orders
 			(green_space_id, assigned_team_id, maintenance_type, title, detail, required_due_at)
 		SELECT g.id, t.id, $3, $4, $5, $6
@@ -194,7 +194,6 @@ func (l *Landscape) Create(ctx context.Context, req *api.CreateRequest) (*api.Re
 		RETURNING `+orderReturned+`
 	) SELECT `+orderColumns+` FROM inserted w`+orderJoins,
 		site, team, req.GetMaintenanceType(), req.GetTitle(), req.GetDetail(), due)
-	return scanWorkOrderRecord(row)
 }
 
 func (l *Landscape) Transition(ctx context.Context, req *api.TransitionRequest) (*api.Record, error) {
@@ -207,7 +206,7 @@ func (l *Landscape) Transition(ctx context.Context, req *api.TransitionRequest) 
 		return nil, status.Error(codes.InvalidArgument, "unsupported target state")
 	}
 	// The expected prior state is part of the UPDATE, so concurrent clients cannot skip a stage.
-	row := l.db.QueryRow(ctx, `WITH changed AS (
+	item, err := l.writeOrder(ctx, `WITH changed AS (
 		UPDATE course03_greening.work_orders
 		SET status=$2, updated_at=statement_timestamp(),
 			assigned_at=CASE WHEN $2='dispatched' THEN statement_timestamp() ELSE assigned_at END,
@@ -216,7 +215,6 @@ func (l *Landscape) Transition(ctx context.Context, req *api.TransitionRequest) 
 		WHERE id=$1 AND status=$3
 		RETURNING `+orderReturned+`
 	) SELECT `+orderColumns+` FROM changed w`+orderJoins, id, req.GetStatus(), prior)
-	item, err := scanWorkOrderRecord(row)
 	if !errors.Is(err, ErrMissing) {
 		return item, err
 	}
@@ -248,7 +246,7 @@ func (l *Landscape) Review(ctx context.Context, req *api.ReviewRequest) (*api.Re
 	if !reviewerActive {
 		return nil, status.Error(codes.InvalidArgument, "select an active reviewer")
 	}
-	row := l.db.QueryRow(ctx, `WITH changed AS (
+	item, err := l.writeOrder(ctx, `WITH changed AS (
 		UPDATE course03_greening.work_orders w
 		SET status=CASE WHEN $3='passed' THEN 'accepted' ELSE 'completed' END,
 			acceptance_result=$3, accepted_by=$2, accepted_at=statement_timestamp(),
@@ -258,7 +256,6 @@ func (l *Landscape) Review(ctx context.Context, req *api.ReviewRequest) (*api.Re
 			WHERE s.id=$2 AND s.is_active AND s.staff_category='reviewer')
 		RETURNING `+orderReturned+`
 	) SELECT `+orderColumns+` FROM changed w`+orderJoins, id, reviewerID, req.GetResult(), req.GetNote())
-	item, err := scanWorkOrderRecord(row)
 	if !errors.Is(err, ErrMissing) {
 		return item, err
 	}
@@ -274,7 +271,7 @@ func (l *Landscape) Rework(ctx context.Context, req *api.ReworkRequest) (*api.Re
 	if err != nil || !due.After(time.Now()) {
 		return nil, status.Error(codes.InvalidArgument, "select a future due time")
 	}
-	row := l.db.QueryRow(ctx, `WITH inserted AS (
+	item, err := l.writeOrder(ctx, `WITH inserted AS (
 		INSERT INTO course03_greening.work_orders
 			(plan_id, green_space_id, maintenance_type, assigned_team_id, title, detail,
 			 required_due_at, rework_of_order_id)
@@ -290,7 +287,6 @@ func (l *Landscape) Rework(ctx context.Context, req *api.ReworkRequest) (*api.Re
 		ON CONFLICT (rework_of_order_id) DO NOTHING
 		RETURNING `+orderReturned+`
 	) SELECT `+orderColumns+` FROM inserted w`+orderJoins, id, due)
-	item, err := scanWorkOrderRecord(row)
 	if !errors.Is(err, ErrMissing) {
 		return item, err
 	}

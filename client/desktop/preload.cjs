@@ -24,6 +24,19 @@ contextBridge.exposeInMainWorld('desktop', Object.freeze({
     ipcRenderer.on('mini-dsh:focus-address', receive);
     return () => ipcRenderer.removeListener('mini-dsh:focus-address', receive);
   },
+  auth: Object.freeze({
+    state() { return ipcRenderer.invoke('p3:auth:state'); },
+    login({ username, password } = {}) {
+      return ipcRenderer.invoke('p3:auth:login', { username, password });
+    },
+    logout() { return ipcRenderer.invoke('p3:auth:logout'); },
+    subscribe(listener) {
+      if (typeof listener !== 'function') throw new TypeError('A listener is required');
+      const receive = (_event, snapshot) => listener(snapshot);
+      ipcRenderer.on('p3:auth-state', receive);
+      return () => ipcRenderer.removeListener('p3:auth-state', receive);
+    }
+  }),
   landscape: Object.freeze({
     describe() { return ipcRenderer.invoke('p3:describe'); },
     statistics({ refresh } = {}) { return ipcRenderer.invoke('p3:statistics', { refresh }); },

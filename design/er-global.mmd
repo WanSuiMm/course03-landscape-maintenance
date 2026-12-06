@@ -1,0 +1,321 @@
+%% DRAFT ONLY. Student must manually redraw and verify in Visio, PowerDesigner, or StarUML.
+%% Source scope: original 26 tables in ../database/sql/001_schema.sql only.
+%% Composite candidate keys: plant_configurations(green_space_id, plant_species_id);
+%% fulfillment_records(agreement_id, period_number). Partial unique rework index is not a full candidate key.
+erDiagram
+    administrative_districts {
+        bigint id PK
+        text code UK
+        text name
+        timestamptz updated_at
+    }
+    maintenance_units {
+        bigint id PK
+        text code UK
+        text name
+        bigint district_id FK
+        timestamptz updated_at
+    }
+    maintenance_teams {
+        bigint id PK
+        text code UK
+        text name
+        bigint maintenance_unit_id FK
+        boolean is_active
+        timestamptz updated_at
+    }
+    staff_members {
+        bigint id PK
+        text staff_code UK
+        text display_name
+        text staff_category
+        bigint maintenance_unit_id FK
+        boolean is_active
+        timestamptz updated_at
+    }
+    green_spaces {
+        bigint id PK
+        text code UK
+        text name
+        text space_type
+        numeric area_m2
+        bigint district_id FK
+        text maintenance_grade
+        numeric center_latitude
+        numeric center_longitude
+        smallint established_year
+        bigint maintenance_unit_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    plant_species {
+        bigint id PK
+        text code UK
+        text common_name
+        text latin_name
+        timestamptz updated_at
+    }
+    plant_configurations {
+        bigint id PK
+        bigint green_space_id FK
+        bigint plant_species_id FK
+        integer planted_quantity
+        numeric planted_area_m2
+        date planted_on
+        text growth_stage
+        timestamptz updated_at
+    }
+    ancient_trees {
+        bigint id PK
+        text code UK
+        text species_name
+        integer age_years
+        text protection_grade
+        text health_status
+        bigint green_space_id FK
+        text detailed_location
+        text rights_owner
+        date recognized_at
+        integer restoration_count
+        timestamptz updated_at
+    }
+    tree_restoration_records {
+        bigint id PK
+        bigint ancient_tree_id FK
+        bigint maintenance_unit_id FK
+        timestamptz restored_at
+        text restoration_plan
+        text notes
+    }
+    maintenance_plans {
+        bigint id PK
+        text code UK
+        bigint green_space_id FK
+        text maintenance_type
+        text cycle_unit
+        numeric planned_hours
+        bigint responsible_team_id FK
+        boolean is_active
+        date effective_from
+        date effective_to
+        timestamptz updated_at
+    }
+    work_orders {
+        bigint id PK
+        text title
+        text detail
+        bigint plan_id FK
+        bigint green_space_id FK
+        text maintenance_type
+        bigint assigned_team_id FK
+        timestamptz required_due_at
+        text status
+        timestamptz assigned_at
+        timestamptz started_at
+        timestamptz completed_at
+        timestamptz accepted_at
+        bigint accepted_by FK
+        text acceptance_result
+        bigint rework_of_order_id FK
+        text review_note
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    work_logs {
+        bigint id PK
+        bigint work_order_id FK
+        bigint staff_member_id FK
+        timestamptz started_at
+        timestamptz ended_at
+        text work_description
+        numeric invested_hours
+        text photo_uri
+        text weather_condition
+        timestamptz updated_at
+    }
+    materials {
+        bigint id PK
+        text code UK
+        text name
+        text default_unit
+    }
+    work_order_materials {
+        bigint id PK
+        bigint work_log_id FK
+        bigint material_id FK
+        numeric quantity
+        text unit
+        numeric unit_price
+    }
+    pest_types {
+        bigint id PK
+        text code UK
+        text common_name UK
+        text latin_name
+        text host_description
+        text occurrence_pattern
+        text hazard_level
+        text susceptible_season
+        timestamptz updated_at
+    }
+    pest_observations {
+        bigint id PK
+        bigint green_space_id FK
+        bigint plant_species_id FK
+        bigint pest_type_id FK
+        numeric affected_area_m2
+        integer affected_plant_count
+        text severity
+        timestamptz observed_at
+        bigint observer_id FK
+        text image_uri
+        timestamptz updated_at
+    }
+    pesticides {
+        bigint id PK
+        text code UK
+        text name
+        text active_ingredient
+        timestamptz updated_at
+    }
+    pest_treatments {
+        bigint id PK
+        bigint observation_id FK
+        text treatment_method
+        bigint pesticide_id FK
+        numeric dosage_quantity
+        text dilution_ratio
+        timestamptz operated_at
+        bigint maintenance_unit_id FK
+        integer safe_interval_days
+        timestamptz evaluated_at
+        text effect_evaluation
+    }
+    irrigation_facilities {
+        bigint id PK
+        text code UK
+        bigint green_space_id FK
+        text facility_type
+        numeric covered_area_m2
+        date commissioned_at
+        text operational_status
+        timestamptz updated_at
+    }
+    irrigation_logs {
+        bigint id PK
+        bigint facility_id FK
+        timestamptz started_at
+        timestamptz ended_at
+        text irrigation_method
+        numeric water_volume_m3
+        text water_source
+        bigint executor_id FK
+    }
+    facility_inspections {
+        bigint id PK
+        bigint facility_id FK
+        timestamptz inspected_at
+        bigint inspector_id FK
+        text issue_description
+        text disposition
+        numeric repair_cost
+        timestamptz completed_at
+    }
+    adoption_applications {
+        bigint id PK
+        text applicant_type
+        text applicant_name
+        text applicant_contact
+        text target_type
+        bigint green_space_id FK
+        bigint ancient_tree_id FK
+        bigint facility_id FK
+        smallint term_years
+        numeric proposed_amount
+        timestamptz applied_at
+        text review_status
+        bigint reviewed_by FK
+    }
+    adoption_agreements {
+        bigint id PK
+        text code UK
+        bigint application_id UK
+        timestamptz signed_at
+        numeric agreement_amount
+        text fulfillment_cycle
+        boolean is_public
+    }
+    fulfillment_records {
+        bigint id PK
+        bigint agreement_id FK
+        integer period_number
+        timestamptz fulfilled_at
+        text fulfillment_method
+        text fulfillment_detail
+        bigint confirmed_by FK
+    }
+    public_feedback {
+        bigint id PK
+        text reporter_name
+        text reporter_contact
+        text feedback_type
+        text location_description
+        numeric latitude
+        numeric longitude
+        timestamptz submitted_at
+        text status
+        text response_content
+        timestamptz closed_at
+        timestamptz updated_at
+    }
+    feedback_actions {
+        bigint id PK
+        bigint feedback_id FK
+        text action_type
+        timestamptz action_at
+        bigint actor_id FK
+        text action_note
+    }
+
+    administrative_districts ||--o{ maintenance_units : contains
+    administrative_districts ||--o{ green_spaces : governs
+    maintenance_units ||--o{ maintenance_teams : organizes
+    maintenance_units o|--o{ staff_members : home_unit
+    maintenance_units ||--o{ green_spaces : maintains
+    green_spaces ||--o{ plant_configurations : has
+    plant_species ||--o{ plant_configurations : configured_as
+    green_spaces o|--o{ ancient_trees : locates
+    ancient_trees ||--o{ tree_restoration_records : restored_by
+    maintenance_units ||--o{ tree_restoration_records : performs
+    green_spaces ||--o{ maintenance_plans : planned_for
+    maintenance_teams ||--o{ maintenance_plans : responsible_for
+    maintenance_plans o|--o{ work_orders : optional_plan
+    green_spaces ||--o{ work_orders : receives
+    maintenance_teams ||--o{ work_orders : assigned_to
+    staff_members o|--o{ work_orders : reviews
+    work_orders o|--o| work_orders : direct_rework
+    work_orders ||--o{ work_logs : records
+    staff_members ||--o{ work_logs : performs
+    work_logs ||--o{ work_order_materials : consumes
+    materials ||--o{ work_order_materials : item
+    green_spaces ||--o{ pest_observations : observed_at
+    plant_species ||--o{ pest_observations : affected_species
+    pest_types ||--o{ pest_observations : identifies
+    staff_members ||--o{ pest_observations : observes
+    pest_observations ||--o{ pest_treatments : treated_by
+    pesticides o|--o{ pest_treatments : optional_chemical
+    maintenance_units ||--o{ pest_treatments : conducts
+    green_spaces ||--o{ irrigation_facilities : equipped_with
+    irrigation_facilities ||--o{ irrigation_logs : irrigated_by
+    staff_members ||--o{ irrigation_logs : executes
+    irrigation_facilities ||--o{ facility_inspections : inspected
+    staff_members ||--o{ facility_inspections : inspects
+    green_spaces o|--o{ adoption_applications : optional_target
+    ancient_trees o|--o{ adoption_applications : optional_target
+    irrigation_facilities o|--o{ adoption_applications : optional_target
+    staff_members o|--o{ adoption_applications : reviews
+    adoption_applications ||--o| adoption_agreements : may_sign
+    adoption_agreements ||--o{ fulfillment_records : fulfilled_in
+    staff_members ||--o{ fulfillment_records : confirms
+    public_feedback ||--o{ feedback_actions : handled_by
+    staff_members o|--o{ feedback_actions : optional_actor

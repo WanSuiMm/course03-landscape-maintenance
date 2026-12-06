@@ -28,6 +28,9 @@ export function createCourse03WorkspaceProcess(env) {
     pending.delete(id);
     clearTimeout(entry.timer);
     if (typeof error === 'string') entry.reject(new Error(error));
+    else if (error?.code === 'COURSE03_AUTH_EXPIRED')
+      entry.reject(Object.assign(new Error('登录状态已失效，请重新登录。'), { code: error.code }));
+    else if (typeof error?.message === 'string') entry.reject(new Error(error.message));
     else entry.resolve(result);
   });
   function call(method, value) {
@@ -50,6 +53,7 @@ export function createCourse03WorkspaceProcess(env) {
     mode: 'grpc',
     get pid() { return child.pid; },
     ...Object.fromEntries(methods.map(method => [method, value => ready.then(() => call(method, value))])),
+    setToken(token) { return ready.then(() => call('setToken', token)); },
     close() { child.kill(); rejectAll(); }
   });
 }

@@ -11,6 +11,9 @@ PostgreSQL 是工单事实来源，ClickHouse 在独立统计配置中按状态�
 3. [八进程配置](workbench/STACK_EIGHT.md)、[ClickHouse 统计配置](workbench/CLICKHOUSE.md)、
    [权限与恢复复核](workbench/TECHNICAL_ACCEPTANCE.md)。八进程配置与 ClickHouse 桌面统计是两个启动方式。
 4. [实测结果与边界](RESULTS.md)：区分功能验收、小样本查询对照和未测试的生产负载。
+5. [E-R 底稿与范式论证](design/README.md)、[三维扩展分析](design/EXPANSION.md)、
+   [密码模式和工单审计](workbench/PASSWORD_SECURITY.md)、[备份策略](operations/BACKUP_POLICY.md)。
+   [AI 辅助设计公开摘要](docs/AI_DESIGN_SUMMARY.md)不含聊天原文和个人分工。
 
 [Electron 工单统计截图](docs/statistics.png)
 

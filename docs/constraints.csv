@@ -1,0 +1,177 @@
+table_name,constraint_name,constraint_definition
+administrative_districts,administrative_districts_code_key,UNIQUE (code)
+administrative_districts,administrative_districts_pkey,PRIMARY KEY (id)
+adoption_agreements,adoption_agreements_agreement_amount_check,CHECK ((agreement_amount >= (0)::numeric))
+adoption_agreements,adoption_agreements_application_id_fkey,FOREIGN KEY (application_id) REFERENCES course03_greening.adoption_applications(id) ON DELETE RESTRICT
+adoption_agreements,adoption_agreements_application_id_key,UNIQUE (application_id)
+adoption_agreements,adoption_agreements_code_key,UNIQUE (code)
+adoption_agreements,adoption_agreements_fulfillment_cycle_check,"CHECK ((fulfillment_cycle = ANY (ARRAY['year'::text, 'quarter'::text])))"
+adoption_agreements,adoption_agreements_pkey,PRIMARY KEY (id)
+adoption_applications,adoption_applications_ancient_tree_id_fkey,FOREIGN KEY (ancient_tree_id) REFERENCES course03_greening.ancient_trees(id) ON DELETE RESTRICT
+adoption_applications,adoption_applications_applicant_type_check,"CHECK ((applicant_type = ANY (ARRAY['organization'::text, 'individual'::text])))"
+adoption_applications,adoption_applications_check,CHECK ((((target_type = 'green_space'::text) AND (green_space_id IS NOT NULL) AND (ancient_tree_id IS NULL) AND (facility_id IS NULL)) OR ((target_type = 'ancient_tree'::text) AND (green_space_id IS NULL) AND (ancient_tree_id IS NOT NULL) AND (facility_id IS NULL)) OR ((target_type = 'irrigation_facility'::text) AND (green_space_id IS NULL) AND (ancient_tree_id IS NULL) AND (facility_id IS NOT NULL))))
+adoption_applications,adoption_applications_check1,CHECK (((review_status = 'pending'::text) OR (reviewed_by IS NOT NULL)))
+adoption_applications,adoption_applications_facility_id_fkey,FOREIGN KEY (facility_id) REFERENCES course03_greening.irrigation_facilities(id) ON DELETE RESTRICT
+adoption_applications,adoption_applications_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+adoption_applications,adoption_applications_pkey,PRIMARY KEY (id)
+adoption_applications,adoption_applications_proposed_amount_check,CHECK ((proposed_amount >= (0)::numeric))
+adoption_applications,adoption_applications_review_status_check,"CHECK ((review_status = ANY (ARRAY['pending'::text, 'approved'::text, 'rejected'::text])))"
+adoption_applications,adoption_applications_reviewed_by_fkey,FOREIGN KEY (reviewed_by) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+adoption_applications,adoption_applications_target_type_check,"CHECK ((target_type = ANY (ARRAY['green_space'::text, 'ancient_tree'::text, 'irrigation_facility'::text])))"
+adoption_applications,adoption_applications_term_years_check,CHECK ((term_years > 0))
+ancient_trees,ancient_trees_age_years_check,CHECK ((age_years > 0))
+ancient_trees,ancient_trees_code_key,UNIQUE (code)
+ancient_trees,ancient_trees_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+ancient_trees,ancient_trees_health_status_check,"CHECK ((health_status = ANY (ARRAY['good'::text, 'fair'::text, 'weak'::text, 'critical'::text])))"
+ancient_trees,ancient_trees_pkey,PRIMARY KEY (id)
+ancient_trees,ancient_trees_protection_grade_check,"CHECK ((protection_grade = ANY (ARRAY['level_1'::text, 'level_2'::text, 'level_3'::text, 'famous_tree'::text])))"
+ancient_trees,ancient_trees_restoration_count_check,CHECK ((restoration_count >= 0))
+facility_inspections,facility_inspections_check,CHECK (((disposition <> 'transfer_repair'::text) OR (issue_description IS NOT NULL)))
+facility_inspections,facility_inspections_check1,CHECK (((completed_at IS NULL) OR (completed_at >= inspected_at)))
+facility_inspections,facility_inspections_disposition_check,"CHECK ((disposition = ANY (ARRAY['handled_on_site'::text, 'transfer_repair'::text, 'no_action'::text])))"
+facility_inspections,facility_inspections_facility_id_fkey,FOREIGN KEY (facility_id) REFERENCES course03_greening.irrigation_facilities(id) ON DELETE RESTRICT
+facility_inspections,facility_inspections_inspector_id_fkey,FOREIGN KEY (inspector_id) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+facility_inspections,facility_inspections_pkey,PRIMARY KEY (id)
+facility_inspections,facility_inspections_repair_cost_check,CHECK ((repair_cost >= (0)::numeric))
+feedback_actions,feedback_actions_action_type_check,"CHECK ((action_type = ANY (ARRAY['submitted'::text, 'assigned'::text, 'progress'::text, 'response'::text])))"
+feedback_actions,feedback_actions_actor_id_fkey,FOREIGN KEY (actor_id) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+feedback_actions,feedback_actions_feedback_id_fkey,FOREIGN KEY (feedback_id) REFERENCES course03_greening.public_feedback(id) ON DELETE RESTRICT
+feedback_actions,feedback_actions_pkey,PRIMARY KEY (id)
+fulfillment_records,fulfillment_records_agreement_id_fkey,FOREIGN KEY (agreement_id) REFERENCES course03_greening.adoption_agreements(id) ON DELETE RESTRICT
+fulfillment_records,fulfillment_records_agreement_id_period_number_key,"UNIQUE (agreement_id, period_number)"
+fulfillment_records,fulfillment_records_confirmed_by_fkey,FOREIGN KEY (confirmed_by) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+fulfillment_records,fulfillment_records_fulfillment_method_check,"CHECK ((fulfillment_method = ANY (ARRAY['funds'::text, 'materials'::text, 'volunteer_service'::text])))"
+fulfillment_records,fulfillment_records_period_number_check,CHECK ((period_number > 0))
+fulfillment_records,fulfillment_records_pkey,PRIMARY KEY (id)
+green_spaces,green_spaces_area_m2_check,CHECK ((area_m2 > (0)::numeric))
+green_spaces,green_spaces_center_latitude_check,CHECK (((center_latitude IS NULL) OR ((center_latitude >= ('-90'::integer)::numeric) AND (center_latitude <= (90)::numeric))))
+green_spaces,green_spaces_center_longitude_check,CHECK (((center_longitude IS NULL) OR ((center_longitude >= ('-180'::integer)::numeric) AND (center_longitude <= (180)::numeric))))
+green_spaces,green_spaces_check,CHECK (((center_latitude IS NULL) = (center_longitude IS NULL)))
+green_spaces,green_spaces_code_key,UNIQUE (code)
+green_spaces,green_spaces_district_id_fkey,FOREIGN KEY (district_id) REFERENCES course03_greening.administrative_districts(id) ON DELETE RESTRICT
+green_spaces,green_spaces_established_year_check,CHECK (((established_year >= 1800) AND (established_year <= 2200)))
+green_spaces,green_spaces_maintenance_grade_check,"CHECK ((maintenance_grade = ANY (ARRAY['special'::text, 'level_1'::text, 'level_2'::text])))"
+green_spaces,green_spaces_maintenance_unit_id_fkey,FOREIGN KEY (maintenance_unit_id) REFERENCES course03_greening.maintenance_units(id) ON DELETE RESTRICT
+green_spaces,green_spaces_pkey,PRIMARY KEY (id)
+green_spaces,green_spaces_space_type_check,"CHECK ((space_type = ANY (ARRAY['park'::text, 'protective'::text, 'attached'::text, 'production'::text])))"
+irrigation_facilities,irrigation_facilities_code_key,UNIQUE (code)
+irrigation_facilities,irrigation_facilities_covered_area_m2_check,CHECK ((covered_area_m2 >= (0)::numeric))
+irrigation_facilities,irrigation_facilities_facility_type_check,"CHECK ((facility_type = ANY (ARRAY['sprinkler'::text, 'drip'::text, 'water_point'::text, 'reservoir'::text, 'pump_station'::text])))"
+irrigation_facilities,irrigation_facilities_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+irrigation_facilities,irrigation_facilities_id_green_space_id_key,"UNIQUE (id, green_space_id)"
+irrigation_facilities,irrigation_facilities_operational_status_check,"CHECK ((operational_status = ANY (ARRAY['normal'::text, 'fault'::text, 'stopped'::text])))"
+irrigation_facilities,irrigation_facilities_pkey,PRIMARY KEY (id)
+irrigation_logs,irrigation_logs_check,CHECK ((ended_at > started_at))
+irrigation_logs,irrigation_logs_executor_id_fkey,FOREIGN KEY (executor_id) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+irrigation_logs,irrigation_logs_facility_id_fkey,FOREIGN KEY (facility_id) REFERENCES course03_greening.irrigation_facilities(id) ON DELETE RESTRICT
+irrigation_logs,irrigation_logs_pkey,PRIMARY KEY (id)
+irrigation_logs,irrigation_logs_water_source_check,"CHECK ((water_source = ANY (ARRAY['municipal'::text, 'reclaimed'::text, 'rainwater'::text])))"
+irrigation_logs,irrigation_logs_water_volume_m3_check,CHECK ((water_volume_m3 >= (0)::numeric))
+maintenance_plans,maintenance_plans_check,CHECK (((effective_to IS NULL) OR (effective_to >= effective_from)))
+maintenance_plans,maintenance_plans_code_key,UNIQUE (code)
+maintenance_plans,maintenance_plans_cycle_unit_check,"CHECK ((cycle_unit = ANY (ARRAY['week'::text, 'month'::text, 'quarter'::text])))"
+maintenance_plans,maintenance_plans_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+maintenance_plans,maintenance_plans_id_green_space_id_key,"UNIQUE (id, green_space_id)"
+maintenance_plans,maintenance_plans_maintenance_type_check,"CHECK ((maintenance_type = ANY (ARRAY['pruning'::text, 'weeding'::text, 'fertilizing'::text, 'replanting'::text, 'cleaning'::text, 'winterizing'::text])))"
+maintenance_plans,maintenance_plans_pkey,PRIMARY KEY (id)
+maintenance_plans,maintenance_plans_planned_hours_check,CHECK ((planned_hours > (0)::numeric))
+maintenance_plans,maintenance_plans_responsible_team_id_fkey,FOREIGN KEY (responsible_team_id) REFERENCES course03_greening.maintenance_teams(id) ON DELETE RESTRICT
+maintenance_teams,maintenance_teams_code_key,UNIQUE (code)
+maintenance_teams,maintenance_teams_maintenance_unit_id_fkey,FOREIGN KEY (maintenance_unit_id) REFERENCES course03_greening.maintenance_units(id) ON DELETE RESTRICT
+maintenance_teams,maintenance_teams_pkey,PRIMARY KEY (id)
+maintenance_units,maintenance_units_code_key,UNIQUE (code)
+maintenance_units,maintenance_units_district_id_fkey,FOREIGN KEY (district_id) REFERENCES course03_greening.administrative_districts(id) ON DELETE RESTRICT
+maintenance_units,maintenance_units_pkey,PRIMARY KEY (id)
+materials,materials_code_key,UNIQUE (code)
+materials,materials_pkey,PRIMARY KEY (id)
+pest_observations,pest_observations_affected_area_m2_check,CHECK ((affected_area_m2 >= (0)::numeric))
+pest_observations,pest_observations_affected_plant_count_check,CHECK ((affected_plant_count >= 0))
+pest_observations,pest_observations_check,CHECK (((affected_area_m2 IS NOT NULL) OR (affected_plant_count IS NOT NULL)))
+pest_observations,pest_observations_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+pest_observations,pest_observations_observer_id_fkey,FOREIGN KEY (observer_id) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+pest_observations,pest_observations_pest_type_id_fkey,FOREIGN KEY (pest_type_id) REFERENCES course03_greening.pest_types(id) ON DELETE RESTRICT
+pest_observations,pest_observations_pkey,PRIMARY KEY (id)
+pest_observations,pest_observations_plant_species_id_fkey,FOREIGN KEY (plant_species_id) REFERENCES course03_greening.plant_species(id) ON DELETE RESTRICT
+pest_observations,pest_observations_severity_check,"CHECK ((severity = ANY (ARRAY['mild'::text, 'moderate'::text, 'severe'::text])))"
+pest_treatments,pest_treatments_check,CHECK (((treatment_method <> 'chemical'::text) OR ((pesticide_id IS NOT NULL) AND (dosage_quantity IS NOT NULL) AND (safe_interval_days IS NOT NULL))))
+pest_treatments,pest_treatments_check1,CHECK (((treatment_method = 'chemical'::text) OR ((pesticide_id IS NULL) AND (safe_interval_days IS NULL))))
+pest_treatments,pest_treatments_check2,CHECK ((((evaluated_at IS NULL) AND (effect_evaluation IS NULL)) OR ((evaluated_at IS NOT NULL) AND (effect_evaluation IS NOT NULL) AND (evaluated_at >= (operated_at + '7 days'::interval)) AND (evaluated_at <= (operated_at + '15 days'::interval)))))
+pest_treatments,pest_treatments_dosage_quantity_check,CHECK (((dosage_quantity IS NULL) OR (dosage_quantity > (0)::numeric)))
+pest_treatments,pest_treatments_effect_evaluation_check,"CHECK ((effect_evaluation = ANY (ARRAY['effective'::text, 'partially_effective'::text, 'ineffective'::text])))"
+pest_treatments,pest_treatments_maintenance_unit_id_fkey,FOREIGN KEY (maintenance_unit_id) REFERENCES course03_greening.maintenance_units(id) ON DELETE RESTRICT
+pest_treatments,pest_treatments_observation_id_fkey,FOREIGN KEY (observation_id) REFERENCES course03_greening.pest_observations(id) ON DELETE RESTRICT
+pest_treatments,pest_treatments_pesticide_id_fkey,FOREIGN KEY (pesticide_id) REFERENCES course03_greening.pesticides(id) ON DELETE RESTRICT
+pest_treatments,pest_treatments_pkey,PRIMARY KEY (id)
+pest_treatments,pest_treatments_safe_interval_days_check,CHECK (((safe_interval_days IS NULL) OR (safe_interval_days >= 0)))
+pest_treatments,pest_treatments_treatment_method_check,"CHECK ((treatment_method = ANY (ARRAY['biological'::text, 'chemical'::text, 'physical'::text])))"
+pest_types,pest_types_code_key,UNIQUE (code)
+pest_types,pest_types_common_name_key,UNIQUE (common_name)
+pest_types,pest_types_hazard_level_check,"CHECK ((hazard_level = ANY (ARRAY['mild'::text, 'moderate'::text, 'severe'::text])))"
+pest_types,pest_types_pkey,PRIMARY KEY (id)
+pesticides,pesticides_code_key,UNIQUE (code)
+pesticides,pesticides_pkey,PRIMARY KEY (id)
+plant_configurations,plant_configurations_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+plant_configurations,plant_configurations_green_space_id_plant_species_id_key,"UNIQUE (green_space_id, plant_species_id)"
+plant_configurations,plant_configurations_growth_stage_check,"CHECK ((growth_stage = ANY (ARRAY['young'::text, 'mature'::text, 'aging'::text])))"
+plant_configurations,plant_configurations_pkey,PRIMARY KEY (id)
+plant_configurations,plant_configurations_plant_species_id_fkey,FOREIGN KEY (plant_species_id) REFERENCES course03_greening.plant_species(id) ON DELETE RESTRICT
+plant_configurations,plant_configurations_planted_area_m2_check,CHECK ((planted_area_m2 >= (0)::numeric))
+plant_configurations,plant_configurations_planted_quantity_check,CHECK ((planted_quantity >= 0))
+plant_species,plant_species_code_key,UNIQUE (code)
+plant_species,plant_species_pkey,PRIMARY KEY (id)
+public_feedback,public_feedback_check,CHECK (((latitude IS NULL) = (longitude IS NULL)))
+public_feedback,public_feedback_check1,CHECK (((status <> 'resolved'::text) OR ((response_content IS NOT NULL) AND (closed_at IS NOT NULL))))
+public_feedback,public_feedback_feedback_type_check,"CHECK ((feedback_type = ANY (ARRAY['facility_damage'::text, 'pest_or_disease'::text, 'sanitation'::text, 'other'::text])))"
+public_feedback,public_feedback_latitude_check,CHECK (((latitude IS NULL) OR ((latitude >= ('-90'::integer)::numeric) AND (latitude <= (90)::numeric))))
+public_feedback,public_feedback_longitude_check,CHECK (((longitude IS NULL) OR ((longitude >= ('-180'::integer)::numeric) AND (longitude <= (180)::numeric))))
+public_feedback,public_feedback_pkey,PRIMARY KEY (id)
+public_feedback,public_feedback_status_check,"CHECK ((status = ANY (ARRAY['pending'::text, 'in_progress'::text, 'resolved'::text])))"
+staff_members,staff_members_maintenance_unit_id_fkey,FOREIGN KEY (maintenance_unit_id) REFERENCES course03_greening.maintenance_units(id) ON DELETE RESTRICT
+staff_members,staff_members_pkey,PRIMARY KEY (id)
+staff_members,staff_members_staff_category_check,"CHECK ((staff_category = ANY (ARRAY['administrator'::text, 'resource_manager'::text, 'crew_member'::text, 'plant_protection'::text, 'facility_operator'::text, 'reviewer'::text])))"
+staff_members,staff_members_staff_code_key,UNIQUE (staff_code)
+tree_restoration_records,tree_restoration_records_ancient_tree_id_fkey,FOREIGN KEY (ancient_tree_id) REFERENCES course03_greening.ancient_trees(id) ON DELETE RESTRICT
+tree_restoration_records,tree_restoration_records_maintenance_unit_id_fkey,FOREIGN KEY (maintenance_unit_id) REFERENCES course03_greening.maintenance_units(id) ON DELETE RESTRICT
+tree_restoration_records,tree_restoration_records_pkey,PRIMARY KEY (id)
+work_logs,work_logs_check,CHECK ((ended_at > started_at))
+work_logs,work_logs_invested_hours_check,CHECK ((invested_hours > (0)::numeric))
+work_logs,work_logs_pkey,PRIMARY KEY (id)
+work_logs,work_logs_staff_member_id_fkey,FOREIGN KEY (staff_member_id) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+work_logs,work_logs_work_order_id_fkey,FOREIGN KEY (work_order_id) REFERENCES course03_greening.work_orders(id) ON DELETE RESTRICT
+work_order_audit,work_order_audit_account_id_fkey,FOREIGN KEY (account_id) REFERENCES course03_greening.workspace_accounts(id) ON DELETE RESTRICT
+work_order_audit,work_order_audit_action_check,"CHECK ((action = ANY (ARRAY['create'::text, 'rework'::text, 'update'::text, 'delete'::text])))"
+work_order_audit,work_order_audit_changed_fields_check,CHECK ((cardinality(changed_fields) > 0))
+work_order_audit,work_order_audit_pkey,PRIMARY KEY (id)
+work_order_materials,work_order_materials_material_id_fkey,FOREIGN KEY (material_id) REFERENCES course03_greening.materials(id) ON DELETE RESTRICT
+work_order_materials,work_order_materials_pkey,PRIMARY KEY (id)
+work_order_materials,work_order_materials_quantity_check,CHECK ((quantity > (0)::numeric))
+work_order_materials,work_order_materials_unit_price_check,CHECK ((unit_price >= (0)::numeric))
+work_order_materials,work_order_materials_work_log_id_fkey,FOREIGN KEY (work_log_id) REFERENCES course03_greening.work_logs(id) ON DELETE RESTRICT
+work_orders,work_orders_acceptance_result_check,"CHECK ((acceptance_result = ANY (ARRAY['passed'::text, 'rejected'::text])))"
+work_orders,work_orders_accepted_by_fkey,FOREIGN KEY (accepted_by) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+work_orders,work_orders_assigned_team_id_fkey,FOREIGN KEY (assigned_team_id) REFERENCES course03_greening.maintenance_teams(id) ON DELETE RESTRICT
+work_orders,work_orders_check,"CHECK (((status = ANY (ARRAY['completed'::text, 'accepted'::text])) = (completed_at IS NOT NULL)))"
+work_orders,work_orders_check1,"CHECK (((status <> ALL (ARRAY['in_progress'::text, 'completed'::text, 'accepted'::text])) OR (started_at IS NOT NULL)))"
+work_orders,work_orders_check2,CHECK ((((acceptance_result IS NULL) AND (accepted_by IS NULL) AND (accepted_at IS NULL)) OR ((acceptance_result IS NOT NULL) AND (accepted_by IS NOT NULL) AND (accepted_at IS NOT NULL))))
+work_orders,work_orders_check3,CHECK (((status <> 'accepted'::text) OR ((acceptance_result IS NOT NULL) AND (acceptance_result = 'passed'::text) AND (accepted_by IS NOT NULL) AND (accepted_at IS NOT NULL))))
+work_orders,work_orders_check4,CHECK (((acceptance_result IS DISTINCT FROM 'passed'::text) OR (status = 'accepted'::text)))
+work_orders,work_orders_check5,CHECK (((acceptance_result IS DISTINCT FROM 'rejected'::text) OR (status = 'completed'::text)))
+work_orders,work_orders_green_space_id_fkey,FOREIGN KEY (green_space_id) REFERENCES course03_greening.green_spaces(id) ON DELETE RESTRICT
+work_orders,work_orders_id_green_space_id_key,"UNIQUE (id, green_space_id)"
+work_orders,work_orders_maintenance_type_check,"CHECK ((maintenance_type = ANY (ARRAY['pruning'::text, 'weeding'::text, 'fertilizing'::text, 'replanting'::text, 'cleaning'::text, 'winterizing'::text])))"
+work_orders,work_orders_pkey,PRIMARY KEY (id)
+work_orders,work_orders_plan_id_green_space_id_fkey,"FOREIGN KEY (plan_id, green_space_id) REFERENCES course03_greening.maintenance_plans(id, green_space_id) ON DELETE RESTRICT"
+work_orders,work_orders_rework_of_order_id_green_space_id_fkey,"FOREIGN KEY (rework_of_order_id, green_space_id) REFERENCES course03_greening.work_orders(id, green_space_id) ON DELETE RESTRICT"
+work_orders,work_orders_status_check,"CHECK ((status = ANY (ARRAY['pending_dispatch'::text, 'dispatched'::text, 'in_progress'::text, 'completed'::text, 'accepted'::text, 'voided'::text])))"
+workspace_accounts,workspace_accounts_check,CHECK (((role = 'reviewer'::text) = (reviewer_id IS NOT NULL)))
+workspace_accounts,workspace_accounts_failed_attempts_check,CHECK (((failed_attempts >= 0) AND (failed_attempts <= 5)))
+workspace_accounts,workspace_accounts_password_hash_check,"CHECK (((length(password_hash) = 60) AND (""left""(password_hash, 4) = ANY (ARRAY['$2a$'::text, '$2b$'::text, '$2y$'::text]))))"
+workspace_accounts,workspace_accounts_pkey,PRIMARY KEY (id)
+workspace_accounts,workspace_accounts_reviewer_id_fkey,FOREIGN KEY (reviewer_id) REFERENCES course03_greening.staff_members(id) ON DELETE RESTRICT
+workspace_accounts,workspace_accounts_role_check,"CHECK ((role = ANY (ARRAY['viewer'::text, 'dispatcher'::text, 'reviewer'::text])))"
+workspace_accounts,workspace_accounts_username_check,"CHECK ((username ~ '^[a-z0-9_][a-z0-9_.-]{2,63}$'::text))"
+workspace_accounts,workspace_accounts_username_key,UNIQUE (username)
+workspace_sessions,workspace_sessions_account_id_fkey,FOREIGN KEY (account_id) REFERENCES course03_greening.workspace_accounts(id) ON DELETE CASCADE
+workspace_sessions,workspace_sessions_check,CHECK ((last_seen_at >= created_at))
+workspace_sessions,workspace_sessions_pkey,PRIMARY KEY (token_hash)
+workspace_sessions,workspace_sessions_token_hash_check,CHECK ((octet_length(token_hash) = 32))

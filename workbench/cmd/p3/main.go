@@ -8,6 +8,7 @@ import (
 	"fmt"
 	"log"
 	"net"
+	"net/http"
 	"os"
 	"os/signal"
 	"strconv"
@@ -40,9 +41,14 @@ func run() error {
 	if err != nil || net.ParseIP(host) == nil || !net.ParseIP(host).IsLoopback() {
 		return errors.New("P3_WORKSPACE_LISTEN must use a numeric loopback address; use a tunnel for remote access")
 	}
-	interceptor, err := workspaceAuthFromEnv()
-	if err != nil {
-		return err
+	passwordAddress, passwordMode := os.LookupEnv("P3_PASSWORD_AUTH_LISTEN")
+	var interceptor grpc.UnaryServerInterceptor
+	if !passwordMode {
+		legacy, err := workspaceAuthFromEnv()
+		if err != nil {
+			return err
+		}
+		interceptor = legacy
 	}
 	dsn := os.Getenv("P3_DATABASE_URL")
 	if dsn == "" {
@@ -69,23 +75,49 @@ func run() error {
 	if err := landscape.CheckSchema(probe); err != nil {
 		return errors.New("course 03 schema unavailable; apply migrations and configure database privileges")
 	}
+	var httpServer *http.Server
+	var httpListener net.Listener
+	if passwordMode {
+		login, err := newPasswordAuth(probe, pool)
+		if err != nil {
+			return err
+		}
+		httpListener, err = passwordAuthListener(passwordAddress)
+		if err != nil {
+			return err
+		}
+		defer httpListener.Close()
+		httpServer = &http.Server{Handler: login, ReadHeaderTimeout: 3 * time.Second, ReadTimeout: 8 * time.Second,
+			WriteTimeout: 8 * time.Second, IdleTimeout: 15 * time.Second, MaxHeaderBytes: 8 << 10}
+		defer httpServer.Close()
+		interceptor = login.intercept
+	}
 	listener, err := net.Listen("tcp", address)
 	if err != nil {
 		return fmt.Errorf("cannot listen on %s: %w", address, err)
 	}
+	defer listener.Close()
 	server := grpc.NewServer(grpc.MaxRecvMsgSize(32<<10), grpc.MaxSendMsgSize(2<<20), grpc.UnaryInterceptor(interceptor))
+	defer server.Stop()
 	api.RegisterWorkspaceServiceServer(server, workspace.NewController(landscape))
-	done := make(chan error, 1)
+	done := make(chan error, 2)
 	go func() { done <- server.Serve(listener) }()
+	if httpServer != nil {
+		go func() { done <- httpServer.Serve(httpListener) }()
+		log.Printf("P3 password login listening on %s", httpListener.Addr())
+	}
 	log.Printf("P3 workspace controller listening on %s", listener.Addr())
 	select {
 	case err := <-done:
 		return err
 	case <-ctx.Done():
+		if httpServer != nil {
+			_ = httpServer.Close()
+		}
 		timer := time.AfterFunc(5*time.Second, server.Stop)
 		defer timer.Stop()
 		server.GracefulStop()
-		return <-done
+		return nil
 	}
 }
 

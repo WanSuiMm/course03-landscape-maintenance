@@ -1,0 +1,243 @@
+table_name,column_name,data_type,max_length,numeric_precision,numeric_scale,is_nullable,column_default,is_identity
+administrative_districts,id,bigint,,64,0,NO,,YES
+administrative_districts,code,text,,,,NO,,NO
+administrative_districts,name,text,,,,NO,,NO
+administrative_districts,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+adoption_agreements,id,bigint,,64,0,NO,,YES
+adoption_agreements,code,text,,,,NO,,NO
+adoption_agreements,application_id,bigint,,64,0,NO,,NO
+adoption_agreements,signed_at,timestamp with time zone,,,,NO,,NO
+adoption_agreements,agreement_amount,numeric,,14,2,NO,,NO
+adoption_agreements,fulfillment_cycle,text,,,,NO,,NO
+adoption_agreements,is_public,boolean,,,,NO,false,NO
+adoption_applications,id,bigint,,64,0,NO,,YES
+adoption_applications,applicant_type,text,,,,NO,,NO
+adoption_applications,applicant_name,text,,,,NO,,NO
+adoption_applications,applicant_contact,text,,,,NO,,NO
+adoption_applications,target_type,text,,,,NO,,NO
+adoption_applications,green_space_id,bigint,,64,0,YES,,NO
+adoption_applications,ancient_tree_id,bigint,,64,0,YES,,NO
+adoption_applications,facility_id,bigint,,64,0,YES,,NO
+adoption_applications,term_years,smallint,,16,0,NO,,NO
+adoption_applications,proposed_amount,numeric,,14,2,NO,,NO
+adoption_applications,applied_at,timestamp with time zone,,,,NO,,NO
+adoption_applications,review_status,text,,,,NO,'pending'::text,NO
+adoption_applications,reviewed_by,bigint,,64,0,YES,,NO
+ancient_trees,id,bigint,,64,0,NO,,YES
+ancient_trees,code,text,,,,NO,,NO
+ancient_trees,species_name,text,,,,NO,,NO
+ancient_trees,age_years,integer,,32,0,NO,,NO
+ancient_trees,protection_grade,text,,,,NO,,NO
+ancient_trees,health_status,text,,,,NO,,NO
+ancient_trees,green_space_id,bigint,,64,0,YES,,NO
+ancient_trees,detailed_location,text,,,,NO,,NO
+ancient_trees,rights_owner,text,,,,YES,,NO
+ancient_trees,recognized_at,date,,,,YES,,NO
+ancient_trees,restoration_count,integer,,32,0,NO,0,NO
+ancient_trees,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+facility_inspections,id,bigint,,64,0,NO,,YES
+facility_inspections,facility_id,bigint,,64,0,NO,,NO
+facility_inspections,inspected_at,timestamp with time zone,,,,NO,,NO
+facility_inspections,inspector_id,bigint,,64,0,NO,,NO
+facility_inspections,issue_description,text,,,,YES,,NO
+facility_inspections,disposition,text,,,,NO,,NO
+facility_inspections,repair_cost,numeric,,12,2,YES,,NO
+facility_inspections,completed_at,timestamp with time zone,,,,YES,,NO
+feedback_actions,id,bigint,,64,0,NO,,YES
+feedback_actions,feedback_id,bigint,,64,0,NO,,NO
+feedback_actions,action_type,text,,,,NO,,NO
+feedback_actions,action_at,timestamp with time zone,,,,NO,,NO
+feedback_actions,actor_id,bigint,,64,0,YES,,NO
+feedback_actions,action_note,text,,,,YES,,NO
+fulfillment_records,id,bigint,,64,0,NO,,YES
+fulfillment_records,agreement_id,bigint,,64,0,NO,,NO
+fulfillment_records,period_number,integer,,32,0,NO,,NO
+fulfillment_records,fulfilled_at,timestamp with time zone,,,,NO,,NO
+fulfillment_records,fulfillment_method,text,,,,NO,,NO
+fulfillment_records,fulfillment_detail,text,,,,NO,,NO
+fulfillment_records,confirmed_by,bigint,,64,0,NO,,NO
+green_spaces,id,bigint,,64,0,NO,,YES
+green_spaces,code,text,,,,NO,,NO
+green_spaces,name,text,,,,NO,,NO
+green_spaces,space_type,text,,,,NO,,NO
+green_spaces,area_m2,numeric,,14,2,NO,,NO
+green_spaces,district_id,bigint,,64,0,NO,,NO
+green_spaces,maintenance_grade,text,,,,NO,,NO
+green_spaces,center_latitude,numeric,,9,6,YES,,NO
+green_spaces,center_longitude,numeric,,9,6,YES,,NO
+green_spaces,established_year,smallint,,16,0,YES,,NO
+green_spaces,maintenance_unit_id,bigint,,64,0,NO,,NO
+green_spaces,created_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+green_spaces,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+irrigation_facilities,id,bigint,,64,0,NO,,YES
+irrigation_facilities,code,text,,,,NO,,NO
+irrigation_facilities,green_space_id,bigint,,64,0,NO,,NO
+irrigation_facilities,facility_type,text,,,,NO,,NO
+irrigation_facilities,covered_area_m2,numeric,,14,2,NO,,NO
+irrigation_facilities,commissioned_at,date,,,,YES,,NO
+irrigation_facilities,operational_status,text,,,,NO,'normal'::text,NO
+irrigation_facilities,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+irrigation_logs,id,bigint,,64,0,NO,,YES
+irrigation_logs,facility_id,bigint,,64,0,NO,,NO
+irrigation_logs,started_at,timestamp with time zone,,,,NO,,NO
+irrigation_logs,ended_at,timestamp with time zone,,,,NO,,NO
+irrigation_logs,irrigation_method,text,,,,NO,,NO
+irrigation_logs,water_volume_m3,numeric,,14,3,NO,,NO
+irrigation_logs,water_source,text,,,,NO,,NO
+irrigation_logs,executor_id,bigint,,64,0,NO,,NO
+maintenance_plans,id,bigint,,64,0,NO,,YES
+maintenance_plans,code,text,,,,NO,,NO
+maintenance_plans,green_space_id,bigint,,64,0,NO,,NO
+maintenance_plans,maintenance_type,text,,,,NO,,NO
+maintenance_plans,cycle_unit,text,,,,NO,,NO
+maintenance_plans,planned_hours,numeric,,8,2,NO,,NO
+maintenance_plans,responsible_team_id,bigint,,64,0,NO,,NO
+maintenance_plans,is_active,boolean,,,,NO,true,NO
+maintenance_plans,effective_from,date,,,,NO,,NO
+maintenance_plans,effective_to,date,,,,YES,,NO
+maintenance_plans,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+maintenance_teams,id,bigint,,64,0,NO,,YES
+maintenance_teams,code,text,,,,NO,,NO
+maintenance_teams,name,text,,,,NO,,NO
+maintenance_teams,maintenance_unit_id,bigint,,64,0,NO,,NO
+maintenance_teams,is_active,boolean,,,,NO,true,NO
+maintenance_teams,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+maintenance_units,id,bigint,,64,0,NO,,YES
+maintenance_units,code,text,,,,NO,,NO
+maintenance_units,name,text,,,,NO,,NO
+maintenance_units,district_id,bigint,,64,0,YES,,NO
+maintenance_units,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+materials,id,bigint,,64,0,NO,,YES
+materials,code,text,,,,NO,,NO
+materials,name,text,,,,NO,,NO
+materials,default_unit,text,,,,NO,,NO
+pest_observations,id,bigint,,64,0,NO,,YES
+pest_observations,green_space_id,bigint,,64,0,NO,,NO
+pest_observations,plant_species_id,bigint,,64,0,NO,,NO
+pest_observations,pest_type_id,bigint,,64,0,NO,,NO
+pest_observations,affected_area_m2,numeric,,14,2,YES,,NO
+pest_observations,affected_plant_count,integer,,32,0,YES,,NO
+pest_observations,severity,text,,,,NO,,NO
+pest_observations,observed_at,timestamp with time zone,,,,NO,,NO
+pest_observations,observer_id,bigint,,64,0,NO,,NO
+pest_observations,image_uri,text,,,,YES,,NO
+pest_observations,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+pest_treatments,id,bigint,,64,0,NO,,YES
+pest_treatments,observation_id,bigint,,64,0,NO,,NO
+pest_treatments,treatment_method,text,,,,NO,,NO
+pest_treatments,pesticide_id,bigint,,64,0,YES,,NO
+pest_treatments,dosage_quantity,numeric,,12,3,YES,,NO
+pest_treatments,dilution_ratio,text,,,,YES,,NO
+pest_treatments,operated_at,timestamp with time zone,,,,NO,,NO
+pest_treatments,maintenance_unit_id,bigint,,64,0,NO,,NO
+pest_treatments,safe_interval_days,integer,,32,0,YES,,NO
+pest_treatments,evaluated_at,timestamp with time zone,,,,YES,,NO
+pest_treatments,effect_evaluation,text,,,,YES,,NO
+pest_types,id,bigint,,64,0,NO,,YES
+pest_types,code,text,,,,NO,,NO
+pest_types,common_name,text,,,,NO,,NO
+pest_types,latin_name,text,,,,YES,,NO
+pest_types,host_description,text,,,,NO,,NO
+pest_types,occurrence_pattern,text,,,,YES,,NO
+pest_types,hazard_level,text,,,,NO,,NO
+pest_types,susceptible_season,text,,,,YES,,NO
+pest_types,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+pesticides,id,bigint,,64,0,NO,,YES
+pesticides,code,text,,,,NO,,NO
+pesticides,name,text,,,,NO,,NO
+pesticides,active_ingredient,text,,,,YES,,NO
+pesticides,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+plant_configurations,id,bigint,,64,0,NO,,YES
+plant_configurations,green_space_id,bigint,,64,0,NO,,NO
+plant_configurations,plant_species_id,bigint,,64,0,NO,,NO
+plant_configurations,planted_quantity,integer,,32,0,NO,,NO
+plant_configurations,planted_area_m2,numeric,,14,2,YES,,NO
+plant_configurations,planted_on,date,,,,YES,,NO
+plant_configurations,growth_stage,text,,,,NO,,NO
+plant_configurations,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+plant_species,id,bigint,,64,0,NO,,YES
+plant_species,code,text,,,,NO,,NO
+plant_species,common_name,text,,,,NO,,NO
+plant_species,latin_name,text,,,,YES,,NO
+plant_species,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+public_feedback,id,bigint,,64,0,NO,,YES
+public_feedback,reporter_name,text,,,,NO,,NO
+public_feedback,reporter_contact,text,,,,YES,,NO
+public_feedback,feedback_type,text,,,,NO,,NO
+public_feedback,location_description,text,,,,NO,,NO
+public_feedback,latitude,numeric,,9,6,YES,,NO
+public_feedback,longitude,numeric,,9,6,YES,,NO
+public_feedback,submitted_at,timestamp with time zone,,,,NO,,NO
+public_feedback,status,text,,,,NO,'pending'::text,NO
+public_feedback,response_content,text,,,,YES,,NO
+public_feedback,closed_at,timestamp with time zone,,,,YES,,NO
+public_feedback,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+staff_members,id,bigint,,64,0,NO,,YES
+staff_members,staff_code,text,,,,NO,,NO
+staff_members,display_name,text,,,,NO,,NO
+staff_members,staff_category,text,,,,NO,,NO
+staff_members,maintenance_unit_id,bigint,,64,0,YES,,NO
+staff_members,is_active,boolean,,,,NO,true,NO
+staff_members,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+tree_restoration_records,id,bigint,,64,0,NO,,YES
+tree_restoration_records,ancient_tree_id,bigint,,64,0,NO,,NO
+tree_restoration_records,maintenance_unit_id,bigint,,64,0,NO,,NO
+tree_restoration_records,restored_at,timestamp with time zone,,,,NO,,NO
+tree_restoration_records,restoration_plan,text,,,,NO,,NO
+tree_restoration_records,notes,text,,,,YES,,NO
+work_logs,id,bigint,,64,0,NO,,YES
+work_logs,work_order_id,bigint,,64,0,NO,,NO
+work_logs,staff_member_id,bigint,,64,0,NO,,NO
+work_logs,started_at,timestamp with time zone,,,,NO,,NO
+work_logs,ended_at,timestamp with time zone,,,,NO,,NO
+work_logs,work_description,text,,,,NO,,NO
+work_logs,invested_hours,numeric,,8,2,NO,,NO
+work_logs,photo_uri,text,,,,YES,,NO
+work_logs,weather_condition,text,,,,YES,,NO
+work_logs,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+work_order_audit,id,bigint,,64,0,NO,,YES
+work_order_audit,account_id,bigint,,64,0,YES,,NO
+work_order_audit,database_login,name,,,,NO,,NO
+work_order_audit,recorded_at,timestamp with time zone,,,,NO,clock_timestamp(),NO
+work_order_audit,work_order_id,bigint,,64,0,NO,,NO
+work_order_audit,action,text,,,,NO,,NO
+work_order_audit,changed_fields,ARRAY,,,,NO,,NO
+work_order_audit,before_values,jsonb,,,,NO,,NO
+work_order_audit,after_values,jsonb,,,,NO,,NO
+work_order_materials,id,bigint,,64,0,NO,,YES
+work_order_materials,work_log_id,bigint,,64,0,NO,,NO
+work_order_materials,material_id,bigint,,64,0,NO,,NO
+work_order_materials,quantity,numeric,,12,3,NO,,NO
+work_order_materials,unit,text,,,,NO,,NO
+work_order_materials,unit_price,numeric,,12,2,NO,,NO
+work_orders,id,bigint,,64,0,NO,,YES
+work_orders,title,text,,,,YES,,NO
+work_orders,detail,text,,,,NO,''::text,NO
+work_orders,plan_id,bigint,,64,0,YES,,NO
+work_orders,green_space_id,bigint,,64,0,NO,,NO
+work_orders,maintenance_type,text,,,,NO,,NO
+work_orders,assigned_team_id,bigint,,64,0,NO,,NO
+work_orders,required_due_at,timestamp with time zone,,,,YES,,NO
+work_orders,status,text,,,,NO,'pending_dispatch'::text,NO
+work_orders,assigned_at,timestamp with time zone,,,,YES,,NO
+work_orders,started_at,timestamp with time zone,,,,YES,,NO
+work_orders,completed_at,timestamp with time zone,,,,YES,,NO
+work_orders,accepted_at,timestamp with time zone,,,,YES,,NO
+work_orders,accepted_by,bigint,,64,0,YES,,NO
+work_orders,acceptance_result,text,,,,YES,,NO
+work_orders,rework_of_order_id,bigint,,64,0,YES,,NO
+work_orders,review_note,text,,,,YES,,NO
+work_orders,created_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+work_orders,updated_at,timestamp with time zone,,,,NO,statement_timestamp(),NO
+workspace_accounts,id,bigint,,64,0,NO,,YES
+workspace_accounts,username,text,,,,NO,,NO
+workspace_accounts,password_hash,text,,,,NO,,NO
+workspace_accounts,role,text,,,,NO,,NO
+workspace_accounts,reviewer_id,bigint,,64,0,YES,,NO
+workspace_accounts,is_active,boolean,,,,NO,true,NO
+workspace_accounts,failed_attempts,smallint,,16,0,NO,0,NO
+workspace_accounts,locked_until,timestamp with time zone,,,,YES,,NO
+workspace_sessions,token_hash,bytea,,,,NO,,NO
+workspace_sessions,account_id,bigint,,64,0,NO,,NO
+workspace_sessions,created_at,timestamp with time zone,,,,NO,clock_timestamp(),NO
+workspace_sessions,last_seen_at,timestamp with time zone,,,,NO,clock_timestamp(),NO

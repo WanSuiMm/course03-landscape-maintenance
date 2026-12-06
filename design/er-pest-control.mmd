@@ -1,0 +1,77 @@
+%% DRAFT ONLY. Student must manually redraw and verify in Visio, PowerDesigner, or StarUML.
+%% Scope: pest monitoring and treatment business line.
+erDiagram
+    green_spaces {
+        bigint id PK
+        text code UK
+        text name
+        bigint district_id FK
+        bigint maintenance_unit_id FK
+    }
+    plant_species {
+        bigint id PK
+        text code UK
+        text common_name
+        text latin_name
+    }
+    pest_types {
+        bigint id PK
+        text code UK
+        text common_name UK
+        text latin_name
+        text host_description
+        text occurrence_pattern
+        text hazard_level
+        text susceptible_season
+    }
+    staff_members {
+        bigint id PK
+        text staff_code UK
+        text display_name
+        text staff_category
+        bigint maintenance_unit_id FK
+    }
+    maintenance_units {
+        bigint id PK
+        text code UK
+        text name
+        bigint district_id FK
+    }
+    pest_observations {
+        bigint id PK
+        bigint green_space_id FK
+        bigint plant_species_id FK
+        bigint pest_type_id FK
+        numeric affected_area_m2
+        integer affected_plant_count
+        text severity
+        timestamptz observed_at
+        bigint observer_id FK
+        text image_uri
+    }
+    pesticides {
+        bigint id PK
+        text code UK
+        text name
+        text active_ingredient
+    }
+    pest_treatments {
+        bigint id PK
+        bigint observation_id FK
+        text treatment_method
+        bigint pesticide_id FK
+        numeric dosage_quantity
+        text dilution_ratio
+        timestamptz operated_at
+        bigint maintenance_unit_id FK
+        integer safe_interval_days
+        timestamptz evaluated_at
+        text effect_evaluation
+    }
+    green_spaces ||--o{ pest_observations : monitored_at
+    plant_species ||--o{ pest_observations : affected_species
+    pest_types ||--o{ pest_observations : identifies
+    staff_members ||--o{ pest_observations : observes
+    pest_observations ||--o{ pest_treatments : treated_by
+    pesticides o|--o{ pest_treatments : chemical_only
+    maintenance_units ||--o{ pest_treatments : conducts

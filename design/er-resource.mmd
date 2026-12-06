@@ -1,0 +1,79 @@
+%% DRAFT ONLY. Student must manually redraw and verify in Visio, PowerDesigner, or StarUML.
+%% Scope: resource and ancient-tree business line; relationships follow original schema FKs.
+%% plant_configurations candidate key: (green_space_id, plant_species_id), in addition to id.
+erDiagram
+    administrative_districts {
+        bigint id PK
+        text code UK
+        text name
+        timestamptz updated_at
+    }
+    maintenance_units {
+        bigint id PK
+        text code UK
+        text name
+        bigint district_id FK
+        timestamptz updated_at
+    }
+    green_spaces {
+        bigint id PK
+        text code UK
+        text name
+        text space_type
+        numeric area_m2
+        bigint district_id FK
+        text maintenance_grade
+        numeric center_latitude
+        numeric center_longitude
+        smallint established_year
+        bigint maintenance_unit_id FK
+        timestamptz created_at
+        timestamptz updated_at
+    }
+    plant_species {
+        bigint id PK
+        text code UK
+        text common_name
+        text latin_name
+        timestamptz updated_at
+    }
+    plant_configurations {
+        bigint id PK
+        bigint green_space_id FK
+        bigint plant_species_id FK
+        integer planted_quantity
+        numeric planted_area_m2
+        date planted_on
+        text growth_stage
+        timestamptz updated_at
+    }
+    ancient_trees {
+        bigint id PK
+        text code UK
+        text species_name
+        integer age_years
+        text protection_grade
+        text health_status
+        bigint green_space_id FK
+        text detailed_location
+        text rights_owner
+        date recognized_at
+        integer restoration_count
+        timestamptz updated_at
+    }
+    tree_restoration_records {
+        bigint id PK
+        bigint ancient_tree_id FK
+        bigint maintenance_unit_id FK
+        timestamptz restored_at
+        text restoration_plan
+        text notes
+    }
+    administrative_districts ||--o{ maintenance_units : contains
+    administrative_districts ||--o{ green_spaces : governs
+    maintenance_units ||--o{ green_spaces : maintains
+    green_spaces ||--o{ plant_configurations : has
+    plant_species ||--o{ plant_configurations : configured_as
+    green_spaces o|--o{ ancient_trees : optional_location
+    ancient_trees ||--o{ tree_restoration_records : restoration_history
+    maintenance_units ||--o{ tree_restoration_records : performs

@@ -24,8 +24,9 @@ function loadGrpcDependencies() {
 }
 
 function safeRpcError(error) {
+  if (error?.code === grpc.status.UNAUTHENTICATED)
+    return Object.assign(new Error('登录状态已失效，请重新登录。'), { code: 'COURSE03_AUTH_EXPIRED' });
   const messages = {
-    [grpc.status.UNAUTHENTICATED]: '园林服务认证失败，请检查访问令牌。',
     [grpc.status.PERMISSION_DENIED]: '当前账号没有执行此项养护操作的权限。',
     [grpc.status.UNAVAILABLE]: '无法连接园林养护服务，请确认本机服务或安全隧道已启动。',
     [grpc.status.DEADLINE_EXCEEDED]: '园林服务响应超时，请稍后重试。',
@@ -59,11 +60,11 @@ function configuredProtoPath(value) {
   return existsSync(ADJACENT_PROTO) ? ADJACENT_PROTO : SIBLING_PROTO;
 }
 
-export function createLandscapeWorkspace({ env = process.env } = {}) {
-  return env.P3_WORKSPACE_MODE === 'grpc' ? createGrpcWorkspace(env) : createLandscapeDemo();
+export function createLandscapeWorkspace({ env = process.env, getToken } = {}) {
+  return env.P3_WORKSPACE_MODE === 'grpc' ? createGrpcWorkspace(env, getToken) : createLandscapeDemo();
 }
 
-function createGrpcWorkspace(env) {
+function createGrpcWorkspace(env, getToken = () => env.P3_WORKSPACE_TOKEN) {
   let client;
 
   function getClient() {
@@ -95,7 +96,7 @@ function createGrpcWorkspace(env) {
       catch (error) { rejectCall(error); return; }
 
       const metadata = new grpc.Metadata();
-      const token = String(env.P3_WORKSPACE_TOKEN ?? '').trim();
+      const token = String(getToken() ?? '').trim();
       if (token) metadata.set('authorization', `Bearer ${token}`);
       rpcClient[method](request, metadata, { deadline: new Date(Date.now() + CALL_TIMEOUT_MS) }, (error, response) => {
         if (error) rejectCall(safeRpcError(error));

@@ -33,6 +33,7 @@ const glyphs = {
   download: ["M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4", "m7 10 5 5 5-5", "M12 15V3"],
   "arrow-up": ["M12 19V5", "m5 12 7-7 7 7"],
   "arrow-right": ["M5 12h14", "m12 5 7 7-7 7"],
+  logout: ["M10 17l5-5-5-5", "M15 12H3", "M12 3h6a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-6"],
   enter: ["M7 17 17 7", "M8 7h9v9"],
   link: ["M10 13a5 5 0 0 0 7.1 0l3-3a5 5 0 0 0-7.1-7.1l-1.7 1.7", "M14 11a5 5 0 0 0-7.1 0l-3 3a5 5 0 0 0 7.1 7.1l1.7-1.7"],
   layers: ["m12 2 9 5-9 5-9-5 9-5Z", "m3 12 9 5 9-5", "m3 17 9 5 9-5"],
@@ -46,11 +47,13 @@ const glyphs = {
 
 const node = id => document.getElementById(id);
 const state = { ...EMPTY_STATE };
+const courseAuth = { required: false, authenticated: true, role: null };
 const desktop = window.desktop;
 const addressInput = node("address-input");
 const settingsDialog = node("settings-dialog");
 const settingsError = node("settings-error");
 let unsubscribe = null;
+let unsubscribeAuth = null;
 let resizeObserver = null;
 let lastBoundsKey = "";
 let toastTimer = 0;
@@ -179,7 +182,38 @@ function setState(snapshot) {
   if (Object.prototype.hasOwnProperty.call(next, "notice")) state.notice = next.notice;
   state.activeTabId = state.activeTabId ?? state.tabs[0]?.id ?? null;
   render();
-  if (previousSurface !== "landscape" && state.surface === "landscape" && !landscape.loading)
+  if (previousSurface !== "landscape" && state.surface === "landscape" && !landscape.loading &&
+      (!courseAuth.required || courseAuth.authenticated))
+    void loadLandscape();
+}
+
+function setCourseAuth(snapshot) {
+  if (!snapshot || typeof snapshot !== "object") return;
+  const wasAuthenticated = courseAuth.authenticated;
+  courseAuth.required = snapshot.required === true;
+  courseAuth.authenticated = snapshot.authenticated === true;
+  courseAuth.role = typeof snapshot.role === "string" ? snapshot.role : null;
+  const locked = courseAuth.required && !courseAuth.authenticated;
+  node("course03-auth-gate").hidden = !locked;
+  node("course03-auth-control").hidden = !courseAuth.required || !courseAuth.authenticated;
+  node("course03-auth-role").textContent = courseAuth.role ?? "";
+  if (locked && wasAuthenticated) {
+    landscape.descriptionRequest++;
+    landscape.listRequest++;
+    landscape.statisticsRequest++;
+    landscape.descriptionLoaded = false;
+    landscape.resources = [];
+    landscape.records = [];
+    landscape.statisticsRows = [];
+    landscape.statisticsLoaded = false;
+    landscape.loading = false;
+    landscape.loadingMore = false;
+    landscape.error = "";
+    landscape.statisticsError = "";
+    landscape.activeResource = "";
+  }
+  render();
+  if (wasAuthenticated !== courseAuth.authenticated && courseAuth.authenticated && state.surface === "landscape")
     void loadLandscape();
 }
 
@@ -1274,6 +1308,47 @@ function closeSettings() {
   settingsDialog.close();
 }
 
+async function submitCourse03Login(event) {
+  event.preventDefault();
+  const usernameInput = node("course03-username");
+  const passwordInput = node("course03-password");
+  const submit = node("course03-login-submit");
+  const errorNode = node("course03-login-error");
+  let password = passwordInput.value;
+  errorNode.hidden = true;
+  errorNode.textContent = "";
+  passwordInput.value = "";
+  submit.disabled = true;
+  node("course03-login-submit-label").textContent = "正在登录…";
+  try {
+    if (typeof desktop?.auth?.login !== "function") throw new Error("登录服务尚未就绪，请稍后重试。");
+    const result = await desktop.auth.login({ username: usernameInput.value, password });
+    setCourseAuth(result);
+  } catch (error) {
+    errorNode.textContent = errorMessage(error);
+    errorNode.hidden = false;
+    passwordInput.focus();
+  } finally {
+    password = "";
+    passwordInput.value = "";
+    submit.disabled = false;
+    node("course03-login-submit-label").textContent = "登录";
+  }
+}
+
+async function logoutCourse03() {
+  const button = document.querySelector('[data-action="course03-logout"]');
+  if (button) button.disabled = true;
+  try {
+    await desktop.auth.logout();
+  } catch {
+    toast("已清除此设备上的登录状态；远端会话未能确认退出。", "error");
+  } finally {
+    node("course03-password").value = "";
+    if (button) button.disabled = false;
+  }
+}
+
 async function saveSettings(event) {
   event.preventDefault();
   const baseUrl = node("base-url-input").value.trim();
@@ -1312,6 +1387,7 @@ async function saveSettings(event) {
 
 function runDataAction(actionName, target) {
   const id = target.dataset.id;
+  if (actionName === "course03-logout") return logoutCourse03();
   if (actionName === "surface-browser") return setSurface("browser");
   if (actionName === "surface-landscape") return setSurface("landscape");
   if (actionName === "landscape-resource") return selectLandscapeResource(target.dataset.resource);
@@ -1450,7 +1526,9 @@ function startBoundsObserver() {
   window.addEventListener("beforeunload", () => {
     resizeObserver?.disconnect();
     if (typeof unsubscribe === "function") unsubscribe();
+    if (typeof unsubscribeAuth === "function") unsubscribeAuth();
     node("api-key-input").value = "";
+    node("course03-password").value = "";
   }, { once: true });
   requestAnimationFrame(reportPageBounds);
 }
@@ -1466,8 +1544,17 @@ async function initialize() {
   try {
     if (typeof desktop.subscribe === "function") unsubscribe = desktop.subscribe(setState);
     if (typeof desktop.onFocusAddress === "function") desktop.onFocusAddress(() => { addressInput.focus(); addressInput.select(); });
+    if (typeof desktop.auth?.subscribe === "function") unsubscribeAuth = desktop.auth.subscribe(setCourseAuth);
   } catch (error) {
     toast(errorMessage(error), "error");
+  }
+  if (typeof desktop.auth?.state === "function") {
+    try { setCourseAuth(await desktop.auth.state()); }
+    catch (error) {
+      node("page-status-text").textContent = errorMessage(error);
+      toast(errorMessage(error), "error");
+      return;
+    }
   }
   const initial = await action("state:get", {}, { silent: true });
   if (!initial.ok) {
@@ -1481,5 +1568,6 @@ async function initialize() {
   void reportPageBounds();
 }
 
+node("course03-login-form").addEventListener("submit", submitCourse03Login);
 initialize();
 })();

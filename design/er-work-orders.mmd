@@ -1,0 +1,101 @@
+%% DRAFT ONLY. Student must manually redraw and verify in Visio, PowerDesigner, or StarUML.
+%% Scope: maintenance plans, work orders, work logs, teams, staff, and material details.
+%% Base schema has current work-order state; event history is a separate extension.
+erDiagram
+    maintenance_units {
+        bigint id PK
+        text code UK
+        text name
+        bigint district_id FK
+    }
+    maintenance_teams {
+        bigint id PK
+        text code UK
+        text name
+        bigint maintenance_unit_id FK
+        boolean is_active
+    }
+    staff_members {
+        bigint id PK
+        text staff_code UK
+        text display_name
+        text staff_category
+        bigint maintenance_unit_id FK
+        boolean is_active
+    }
+    green_spaces {
+        bigint id PK
+        text code UK
+        text name
+        text maintenance_grade
+        bigint maintenance_unit_id FK
+    }
+    maintenance_plans {
+        bigint id PK
+        text code UK
+        bigint green_space_id FK
+        text maintenance_type
+        text cycle_unit
+        numeric planned_hours
+        bigint responsible_team_id FK
+        boolean is_active
+        date effective_from
+        date effective_to
+    }
+    work_orders {
+        bigint id PK
+        text title
+        bigint plan_id FK
+        bigint green_space_id FK
+        text maintenance_type
+        bigint assigned_team_id FK
+        timestamptz required_due_at
+        text status
+        timestamptz assigned_at
+        timestamptz started_at
+        timestamptz completed_at
+        timestamptz accepted_at
+        bigint accepted_by FK
+        text acceptance_result
+        bigint rework_of_order_id FK
+        text review_note
+    }
+    work_logs {
+        bigint id PK
+        bigint work_order_id FK
+        bigint staff_member_id FK
+        timestamptz started_at
+        timestamptz ended_at
+        text work_description
+        numeric invested_hours
+        text photo_uri
+        text weather_condition
+    }
+    materials {
+        bigint id PK
+        text code UK
+        text name
+        text default_unit
+    }
+    work_order_materials {
+        bigint id PK
+        bigint work_log_id FK
+        bigint material_id FK
+        numeric quantity
+        text unit
+        numeric unit_price
+    }
+    maintenance_units ||--o{ maintenance_teams : organizes
+    maintenance_units o|--o{ staff_members : home_unit
+    maintenance_units ||--o{ green_spaces : maintains
+    green_spaces ||--o{ maintenance_plans : planned_for
+    maintenance_teams ||--o{ maintenance_plans : responsible_for
+    maintenance_plans o|--o{ work_orders : optional_plan_same_space
+    green_spaces ||--o{ work_orders : receives
+    maintenance_teams ||--o{ work_orders : assigned_to
+    staff_members o|--o{ work_orders : reviews
+    work_orders o|--o| work_orders : direct_rework
+    work_orders ||--o{ work_logs : records
+    staff_members ||--o{ work_logs : performs
+    work_logs ||--o{ work_order_materials : consumes
+    materials ||--o{ work_order_materials : item

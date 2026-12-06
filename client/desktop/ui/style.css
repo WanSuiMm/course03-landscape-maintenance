@@ -658,3 +658,31 @@ button:focus-visible, input:focus-visible, textarea:focus-visible, select:focus-
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
 }
+
+.course03-session-control { display: flex; min-width: 0; align-items: center; gap: 5px; }
+.course03-session-control > span { max-width: 68px; overflow: hidden; color: #69717c; font-size: 9px; text-overflow: ellipsis; white-space: nowrap; }
+.course03-session-control .icon-button { width: 29px; height: 29px; }
+.course03-session-control .icon-button:hover { color: #47735b; }
+
+.course03-auth-gate { position: fixed; z-index: 20; inset: 0; display: grid; place-items: center; padding: 24px; background: #edf1ed; }
+.course03-auth-panel { width: min(420px, 100%); padding: 30px 32px 32px; border: 1px solid #dfe5df; border-radius: 12px; background: #fff; box-shadow: 0 18px 54px rgb(42 59 48 / 10%); }
+.course03-auth-brand { display: flex; align-items: center; gap: 9px; color: #75827a; font-size: 9px; font-weight: 700; }
+.course03-auth-brand > span:last-child { letter-spacing: .08em; }
+.course03-auth-brand > span:last-child span { padding: 0 3px; color: #b2b9b3; }
+.course03-auth-mark { display: grid; width: 32px; height: 32px; place-items: center; border: 1px solid #d9e6dc; border-radius: 8px; background: #f0f6f1; color: #4f8061; }
+.course03-auth-heading { margin-top: 26px; }
+.course03-auth-eyebrow { color: #8c9690; font-size: 10px; }
+.course03-auth-heading h1 { margin: 6px 0 0; color: #303b34; font-size: 22px; font-weight: 680; }
+.course03-auth-form { display: flex; flex-direction: column; margin-top: 25px; }
+.course03-auth-form label { margin: 0 0 7px; color: #4e5b52; font-size: 11px; font-weight: 650; }
+.course03-auth-form input { width: 100%; height: 42px; margin: 0 0 17px; padding: 0 11px; border: 1px solid #dfe5e0; border-radius: 7px; background: #fcfdfc; color: #303b34; font-size: 12px; user-select: text; }
+.course03-auth-form input:focus { border-color: #86aa91; outline: 0; box-shadow: 0 0 0 3px rgb(80 128 97 / 10%); }
+.course03-auth-error { margin: -2px 0 13px; color: #ae5e55; font-size: 10px; line-height: 1.5; }
+.course03-auth-submit { display: flex; width: 100%; height: 40px; align-items: center; justify-content: center; gap: 9px; border: 1px solid #477b59; border-radius: 7px; background: #477b59; color: #fff; cursor: pointer; font-size: 11px; font-weight: 650; }
+.course03-auth-submit:hover:not(:disabled) { border-color: #386849; background: #386849; }
+.course03-auth-submit:disabled { border-color: #aebbb1; background: #aebbb1; cursor: wait; }
+.course03-auth-submit .icon-slot { width: 14px; height: 14px; }
+
+@media (max-width: 520px) {
+  .course03-auth-panel { padding: 25px 22px 26px; }
+}

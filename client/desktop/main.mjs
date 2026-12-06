@@ -1,5 +1,6 @@
 import { app, BrowserWindow, WebContentsView, session, ipcMain, Menu } from 'electron';
 import { randomUUID } from 'node:crypto';
+import { isIP } from 'node:net';
 import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { DesktopState, navigationUrl } from './browser-state.mjs';
@@ -12,10 +13,26 @@ const UI_URL = new URL('./ui/index.html', import.meta.url).href;
 const sensitiveOrigin = value => { try { return new URL(value).origin; } catch { return null; } };
 const privateFailure = (message = '操作未完成，请查看任务状态后再试。') => new Error(message);
 
+function course03AuthEndpoints(value) {
+  try {
+    const base = new URL(value);
+    const hostname = base.hostname.replace(/^\[|\]$/g, '');
+    const loopback = (isIP(hostname) === 4 && hostname.startsWith('127.')) || hostname === '::1';
+    if (base.protocol !== 'http:' || !loopback || base.username || base.password ||
+        base.pathname !== '/' || base.search || base.hash)
+      throw new Error();
+    return { login: new URL('/login', base.origin).href, logout: new URL('/logout', base.origin).href };
+  } catch {
+    throw new Error('Course 03 auth URL must be an HTTP numeric loopback URL.');
+  }
+}
+
 /** Real Chromium views and the existing local HarnessService share this desktop host. */
 export async function createDesktopApp({ stateRoot, show = true, initialSurface = 'browser', backendFactory = createDesktopBackend,
-  landscapeFactory = createLandscapeWorkspace, statisticsClient = null } = {}) {
+  landscapeFactory = createLandscapeWorkspace, statisticsClient = null, passwordAuthURL = null } = {}) {
   if (!app.isReady()) throw new Error('Call after app.whenReady()');
+  const authRequired = typeof passwordAuthURL === 'string';
+  const authEndpoints = authRequired ? course03AuthEndpoints(passwordAuthURL) : null;
   const root = stateRoot ?? app.getPath('userData');
   const persistence = new DesktopState(root);
   const restored = await persistence.read();
@@ -90,6 +107,100 @@ export async function createDesktopApp({ stateRoot, show = true, initialSurface 
   const backend = await backendFactory({ stateRoot: join(root, 'harness'), driver, onState: receiveBackendState });
   await backend.ready();
   const landscapeWorkspace = landscapeFactory();
+  let authToken = null, authRole = null, authAttempt = 0, authLoginPending = false;
+  const authSnapshot = () => ({ required: authRequired, authenticated: !authRequired || Boolean(authToken), role: authRole });
+  function emitAuthState() {
+    if (!window.isDestroyed() && !window.webContents.isDestroyed())
+      window.webContents.send('p3:auth-state', authSnapshot());
+  }
+  function clearAuthState() {
+    authAttempt++;
+    authToken = null;
+    authRole = null;
+    listedStatuses.clear();
+    listedSites.clear();
+    activeTeamsForSite.clear();
+    resourceCapabilities.clear();
+    latestTeamSiteId = '';
+    teamListGeneration++;
+    void Promise.resolve(landscapeWorkspace.setToken?.(null)).catch(() => {});
+    emitAuthState();
+  }
+  async function requestAuth(path, { token, body } = {}) {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), 8_000);
+    try {
+      const headers = { accept: 'application/json' };
+      if (body !== undefined) headers['content-type'] = 'application/json';
+      if (token) headers.authorization = `Bearer ${token}`;
+      return await fetch(authEndpoints[path], {
+        method: 'POST', headers, body: body === undefined ? undefined : JSON.stringify(body),
+        redirect: 'error', signal: controller.signal
+      });
+    } finally { clearTimeout(timer); }
+  }
+  async function loginCourse03(input) {
+    if (!authRequired) throw privateFailure('当前模式未启用课程账号登录。');
+    if (authToken) throw privateFailure('课程账号已登录。');
+    if (authLoginPending) throw privateFailure('登录请求正在处理，请稍候。');
+    if (!input || typeof input !== 'object' || Array.isArray(input) ||
+        Object.keys(input).some(key => !['username', 'password'].includes(key)) ||
+        typeof input.username !== 'string' || !input.username.trim() || input.username.length > 254 ||
+        typeof input.password !== 'string' || !input.password || input.password.length > 4096)
+      throw privateFailure('请输入有效的用户名和密码。');
+    authLoginPending = true;
+    const attempt = ++authAttempt;
+    try {
+      let response, payload;
+      try {
+        response = await requestAuth('login', { body: { username: input.username.trim(), password: input.password } });
+        input.password = '';
+        if (!response.ok) throw new Error();
+        payload = await response.json();
+      } catch {
+        input.password = '';
+        throw privateFailure('登录失败，请检查账号密码或认证服务。');
+      }
+      const token = payload?.token;
+      const role = payload?.role;
+      const validToken = typeof token === 'string' && /^[\x21-\x7e]{1,4096}$/.test(token);
+      if (!validToken || typeof role !== 'string' || !role.trim() || role.length > 80 || /[\u0000-\u001f\u007f]/.test(role)) {
+        if (validToken) void requestAuth('logout', { token }).catch(() => {});
+        throw privateFailure('认证服务返回了无效的登录信息。');
+      }
+      if (attempt !== authAttempt) {
+        void requestAuth('logout', { token }).catch(() => {});
+        throw privateFailure('登录状态已更新，请重新提交。');
+      }
+      try { await landscapeWorkspace.setToken(token); }
+      catch {
+        void Promise.resolve(landscapeWorkspace.setToken?.(null)).catch(() => {});
+        void requestAuth('logout', { token }).catch(() => {});
+        throw privateFailure('登录服务尚未就绪，请稍后重试。');
+      }
+      if (attempt !== authAttempt) {
+        void Promise.resolve(landscapeWorkspace.setToken?.(null)).catch(() => {});
+        void requestAuth('logout', { token }).catch(() => {});
+        throw privateFailure('登录状态已更新，请重新提交。');
+      }
+      authToken = token;
+      authRole = role.trim();
+      emitAuthState();
+      return { required: true, authenticated: true, role: authRole };
+    } finally { authLoginPending = false; }
+  }
+  async function logoutCourse03() {
+    if (!authRequired) return { loggedOut: true };
+    const token = authToken;
+    clearAuthState();
+    if (token) {
+      try {
+        const response = await requestAuth('logout', { token });
+        if (response.status !== 204) return { loggedOut: true, remoteLogout: false };
+      } catch { return { loggedOut: true, remoteLogout: false }; }
+    }
+    return { loggedOut: true, remoteLogout: true };
+  }
 
   function tabSnapshot(tab) {
     const wc = tab.view.webContents;
@@ -412,12 +523,31 @@ export async function createDesktopApp({ stateRoot, show = true, initialSurface 
       return landscapeWorkspace.rework({ resource, id, dueAt });
     }
   };
+  const trustedUI = event => event.sender === window.webContents &&
+    event.senderFrame === window.webContents.mainFrame && event.senderFrame.url === UI_URL;
+  ipcMain.handle('p3:auth:state', event => {
+    if (!trustedUI(event)) throw privateFailure('调用来源无效');
+    return authSnapshot();
+  });
+  ipcMain.handle('p3:auth:login', async (event, input) => {
+    if (!trustedUI(event)) throw privateFailure('调用来源无效');
+    return loginCourse03(input);
+  });
+  ipcMain.handle('p3:auth:logout', async event => {
+    if (!trustedUI(event)) throw privateFailure('调用来源无效');
+    return logoutCourse03();
+  });
   for (const [channel, handler] of Object.entries(p3Handlers)) {
     ipcMain.handle(channel, async (event, input) => {
-      if (event.sender !== window.webContents || event.senderFrame !== window.webContents.mainFrame || event.senderFrame.url !== UI_URL)
-        throw privateFailure('调用来源无效');
+      if (!trustedUI(event)) throw privateFailure('调用来源无效');
+      if (authRequired && !authToken) throw privateFailure('请先登录课程账号。');
+      const requestToken = authToken;
       try { return await handler(input); }
       catch (cause) {
+        if (authRequired && authToken === requestToken && cause?.code === 'COURSE03_AUTH_EXPIRED') {
+          clearAuthState();
+          throw privateFailure('登录状态已失效，请重新登录。');
+        }
         const message = /^[\u3400-\u9fff]/.test(cause.message ?? '') ? cause.message.slice(0, 200) : '园林养护请求失败，请检查服务状态后重试。';
         throw privateFailure(message);
       }
@@ -465,6 +595,7 @@ export async function createDesktopApp({ stateRoot, show = true, initialSurface 
       browserSession.removeListener('will-download', downloadListener);
       ipcMain.removeHandler('mini-dsh:action');
       for (const channel of Object.keys(p3Handlers)) ipcMain.removeHandler(channel);
+      for (const channel of ['p3:auth:state', 'p3:auth:login', 'p3:auth:logout']) ipcMain.removeHandler(channel);
       closed = true;
       for (const tab of tabs.values()) if (!tab.view.webContents.isDestroyed()) tab.view.webContents.close({ waitForBeforeUnload: false });
       if (!window.isDestroyed()) window.destroy();
